@@ -1,0 +1,120 @@
+\documentclass[10pt,journal,letterpaper]{IEEEtran}
+\usepackage{amsmath,graphicx}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Predicting Millimeter-Wave Link Blockage Within 0.5 Seconds},pdfauthor={Hesam Nezhadmohammad}}
+\begin{document}
+\title{Predicting Millimeter-Wave Link Blockage\\Within 0.5 Seconds}
+\author{Hesam Nezhadmohammad}
+\markboth{Deep Learning Course Project, Wireless Communications}{Nezhadmohammad: Predicting Millimeter-Wave Link Blockage}
+\maketitle
+\begin{abstract}
+This study evaluates whether obstacle tracking improves short-term blockage prediction on a simulated 28~GHz link. Across 10,000 test encounters, adding position and velocity to a radio-only random forest raised its F1 score from 0.659 to 0.921. A feedforward network reached 0.935 using the same inputs. A constant-velocity projection scored 0.937. Under higher observation noise, the network scored 0.832. At standard noise, 119 of its 140 misses occurred between 0.4 and 0.5~s after the observation.
+\end{abstract}
+\begin{IEEEkeywords}
+Blockage prediction, millimeter-wave communications, neural networks, random forests.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Two obstacles at the same distance from a direct radio path produce the same instantaneous attenuation in this model. One might be approaching the path while the other recedes. A sequence of power samples gives indirect evidence of motion. A tracker measures its direction explicitly.
+
+I compared two random forests to isolate the contribution of tracking data. I then trained a neural network on the combined inputs and tested it against a geometric predictor derived from the motion model.
+
+\section{System Model}
+\subsection{Obstacle Motion and Event Definition}
+The transmitter and receiver lie at $(0,0)$ and $(20,0)$~m. At the decision time $t=0$, the path is clear. Each trial contains one moving disk of radius $r=0.30$~m (Fig.~\ref{fig:geometry}). Its center follows $(x+v_x t,y+v_y t)$. I sampled $x$ uniformly from 2 to 18~m and the initial edge clearance $|y|-r$ uniformly from 0 to 1.5~m. Both sides of the path were equally likely.
+
+The two velocity components were independent and uniform over $[-1,1]$ and $[-2,2]$~m/s, respectively. The disk stays between the endpoints along the $x$-axis. For closing speed $u=-\operatorname{sgn}(y)v_y>0$, the first contact time is
+\begin{equation}
+  \tau = \frac{|y|-r}{u}.
+  \label{eq:contact}
+\end{equation}
+For $u\leq 0$, I set $\tau=\infty$. A positive label requires $0<\tau\leq T$, where $T=0.5$~s. A disk crossing the path and clearing it within the horizon still counts as a blockage.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=.94\columnwidth]{geometry.pdf}
+\caption{Top view of the simulated link, drawn out of scale. The disk moves toward the path at 1~m/s. Its initial edge clearance is 0.40~m. The dashed circle marks its position at first contact.}
+\label{fig:geometry}
+\end{figure}
+
+In Fig.~\ref{fig:geometry}, the disk center starts 0.70~m above the path. Equation~\eqref{eq:contact} gives a contact time of 0.40~s. Reducing the speed to 0.70~m/s delays contact to 0.57~s and changes the label to negative. Both cases have the same initial clearance.
+
+The simulator determines contact from the true trajectory before adding measurement errors. The predictors receive observations only at or before the decision time.
+
+\subsection{Received Power and Observation Errors}
+At 28~GHz, an equivalent isotropically radiated power of 20~dBm and a receive gain of 0~dBi give a free-space reference power $P_0$ of $-67.4$~dBm over 20~m~\cite{itu}. I sampled power every 0.1~s from $-0.4$~s to 0~s. Let $g(t)=\max\{0,|y+v_y t|-r\}$ denote the edge clearance. The simulated received power in dBm is
+\begin{equation}
+  P_{\mathrm{rx}}(t) = P_0 + S
+  - A \exp\!\left(-\frac{g(t)}{d_0}\right) + \varepsilon(t),
+  \label{eq:power}
+\end{equation}
+where $A=12$~dB is the loss at contact and $d_0=0.22$~m sets the decay length. The Gaussian offset $S$ has zero mean and a standard deviation of 2~dB. It stays fixed within each encounter. I chose the exponential term to model a gradual loss near the path. Its parameters have no field calibration.
+
+Independent zero-mean Gaussian errors affected each power sample and each tracking coordinate. The standard deviations of the power error $\varepsilon(t)$, position error and velocity error were 1~dB, 0.05~m and 0.10~m/s, respectively. For the higher-noise test, I scaled the same draws to 2.5~dB, 0.15~m and 0.30~m/s, keeping the true trajectories and labels fixed.
+
+\section{Training and Evaluation}
+Independent training, validation and test sets contained 24,000, 6,000 and 10,000 encounters, respectively. Of these, 3,922, 1,013 and 1,677 were positive. Training and validation used standard noise. Each trajectory contributed a single decision.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=.92\columnwidth]{loss.pdf}
+\caption{Network loss over 30 epochs. Validation cross-entropy decreased from 0.227 after the first epoch to 0.044 after the last.}
+\label{fig:loss}
+\end{figure}
+
+Both scikit-learn forests used 150 trees and at least four samples per leaf. The first received five power samples. The second also used the current estimates of $x$, $y$, $v_x$ and $v_y$. I standardized these nine inputs for the PyTorch network using training statistics. The network had two hidden layers of 64 and 32 rectified linear units and one output logit. I minimized binary cross-entropy with Adam for 30 epochs at a learning rate of 0.002 and a batch size of 256 (Fig.~\ref{fig:loss}).
+
+The projection baseline used measured transverse position $\hat y$ and closing speed $\hat u$ to score each encounter as $r-|\hat y|+T\hat u$. For each method, I selected the threshold maximizing validation F1, the harmonic mean of precision and recall~\cite{f1}. I held each threshold fixed across noise conditions.
+
+\begin{table}[!ht]
+\caption{Test Performance on the Same 10,000 Encounters}
+\label{tab:results}
+\centering
+\footnotesize
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\hline
+Method & Prec. & Recall & F1 & FP & FN\\\hline
+\multicolumn{6}{l}{\textit{Standard noise}}\\
+Radio forest & 0.731 & 0.600 & 0.659 & 371 & 671\\
+Multimodal forest & 0.936 & 0.907 & 0.921 & 104 & 156\\
+Neural network & 0.953 & 0.917 & 0.935 & 75 & 140\\
+Projection & 0.932 & 0.943 & 0.937 & 115 & 96\\\hline
+\multicolumn{6}{l}{\textit{Higher noise}}\\
+Radio forest & 0.405 & 0.622 & 0.490 & 1534 & 634\\
+Multimodal forest & 0.810 & 0.801 & 0.805 & 316 & 334\\
+Neural network & 0.846 & 0.818 & 0.832 & 249 & 306\\
+Projection & 0.804 & 0.844 & 0.823 & 345 & 262\\\hline
+\end{tabular*}
+\par\smallskip
+\raggedright FP counts false alarms. FN counts missed blockages. Precision measures the fraction of warnings followed by contact. Recall measures the fraction of contacts detected.
+\end{table}
+
+\section{Results and Discussion}
+\subsection{Tracking Information and Classifier Choice}
+Adding tracking data to the random forest reduced missed blockages from 671 to 156 and false alarms from 371 to 104 (Table~\ref{tab:results}). With the same measurements, the network missed 16 fewer blockages and issued 29 fewer false alarms than the multimodal forest. The difference in F1 was 0.0134, with a 95\% paired bootstrap interval of $[0.0060,0.0213]$.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=.92\columnwidth]{precision-recall.pdf}
+\caption{Precision and recall as the score threshold varies at standard noise. Circles mark the thresholds selected on the validation set. The network and projection curves nearly coincide.}
+\label{fig:pr}
+\end{figure}
+Motion projection detected 44 more blockages than the network at the cost of 40 extra false alarms (Fig.~\ref{fig:pr}). The interval for network F1 minus projection F1 included zero ($[-0.0093,0.0036]$). I obtained both intervals from the 2.5th and 97.5th percentiles of 2,000 paired resamples of the test encounters. The models remained fixed, so these intervals exclude variation from retraining.
+
+\subsection{Sensitivity to Measurement Noise}
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=.92\columnwidth]{timing.pdf}
+\caption{Recall by time to first contact. From left to right, the bins contain 361, 322, 299, 337 and 358 positive encounters. Each bin includes its upper boundary and excludes its lower boundary.}
+\label{fig:time}
+\end{figure}
+At standard noise, the network detected 359 of 361 contacts within 0.1~s, compared with 239 of 358 contacts in the last bin (Fig.~\ref{fig:time}). The last bin accounted for 119 of 140 misses. Higher noise reduced detections in this bin to 193 and increased total false alarms from 75 to 249.
+
+\section{Conclusion}
+Tracking data accounted for most of the observed gain. The projection rule benefited from the simulator's constant velocity assumption. The experiment measures whether a contact occurs within half a second. It does not establish a half-second warning time. Measuring usable lead time requires repeated predictions along trajectories, ideally with measured radio traces and changes in obstacle speed or direction.
+
+\begin{thebibliography}{2}
+\bibitem{itu} ITU-R, \href{https://www.itu.int/rec/R-REC-P.525/en}{\textit{Calculation of Free-Space Attenuation}}, Recommendation P.525-5, Nov. 2024.
+\bibitem{f1} Scikit-learn developers, \href{https://scikit-learn.org/stable/modules/generated/sklearn.metrics.f1_score.html}{\textit{F1 Score}}, scikit-learn API reference.
+\end{thebibliography}
+\end{document}

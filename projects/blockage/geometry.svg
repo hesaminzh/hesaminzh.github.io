@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="346" viewBox="0 0 600 346">
+<title>28 GHz line-of-sight link and moving obstacle, top view</title>
+<defs>
+<marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto-start-reverse"><path d="M0 0L6 3 0 6Z" fill="#222"/></marker>
+<marker id="move" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3 0 6Z" fill="#b4460e"/></marker>
+<linearGradient id="beam"><stop stop-color="#8fc5f2" stop-opacity=".63"/><stop offset="1" stop-color="#c7edff" stop-opacity=".2"/></linearGradient>
+</defs>
+<rect width="600" height="346" fill="white"/>
+<g font-family="Liberation Serif,Times New Roman,serif" font-size="21" fill="black">
+<path d="M65 100V34M65 100H137" stroke="#222" stroke-width="2" fill="none" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<text x="45" y="36" font-style="italic">y</text><text x="144" y="106" font-style="italic">x</text>
+<path d="M75 214 Q295 156 530 214 Q295 272 75 214" fill="url(#beam)"/>
+<path d="M75 214H530" stroke="#125fa5" stroke-width="3"/>
+<g fill="#e4edf7" stroke="#1e405c" stroke-width="2.6">
+<rect x="34" y="183" width="34" height="62" rx="5"/><path d="M43 194H59M43 206H59M43 218H59M43 230H59"/>
+<rect x="530" y="180" width="37" height="68" rx="7"/><rect x="535" y="188" width="27" height="45" fill="white"/><path d="M545 241H552"/></g>
+<path d="M79 193Q94 214 79 235M89 186Q112 214 89 242M517 193Q502 214 517 235M507 186Q484 214 507 242" fill="none" stroke="#125fa5" stroke-width="3"/>
+<text x="18" y="271">Transmitter</text><text x="497" y="271">Receiver</text>
+<text x="110" y="199">28 GHz link</text>
+<circle cx="350" cy="67" r="34" fill="#ffdfbc" stroke="#b4460e" stroke-width="2.7"/>
+<circle cx="350" cy="67" r="4"/><path d="M350 67H384" stroke="black" stroke-width="1.7"/>
+<text x="398" y="52">Moving obstacle</text><text x="398" y="79">Radius 0.30 m</text>
+<circle cx="350" cy="180" r="34" fill="#ffdfbc" fill-opacity=".32" stroke="#b4460e" stroke-dasharray="7 5" stroke-width="2.4"/>
+<path d="M350 75V176" stroke="#b4460e" stroke-width="3" marker-end="url(#move)"/>
+<text x="372" y="132">1.0 m/s</text>
+<path d="M306 101H258M280 101V214" stroke="#222" fill="none" stroke-width="1.5"/>
+<path d="M280 102V213" stroke="#222" stroke-width="1.7" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<text x="209" y="150">0.40 m</text>
+<circle cx="350" cy="214" r="5" fill="#b4460e"/><path d="M350 220L373 247H392" fill="none" stroke="#222" stroke-width="1.5"/>
+<text x="215" y="270">First contact at 0.40 s</text>
+<path d="M52 285V322M549 285V322M52 305H549" stroke="#222" stroke-width="1.5"/>
+<path d="M52 305H549" stroke="#222" stroke-width="1.7" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<rect x="266" y="286" width="68" height="36" fill="white"/><text x="279" y="312">20 m</text>
+</g></svg>
